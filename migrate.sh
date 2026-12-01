@@ -16,6 +16,13 @@ sudo pacman -Sy
 # cachyos-v3 ships stale nvidia-open 620.70.06-0 that requires missing nvidia-utils 620.70.06
 # sudo pacman --noconfirm --needed -Su cachyos-extra-v3/nvidia-open
 
+# teams
+
+cp /usr/share/applications/teams-for-linux.desktop "$XDG_DATA_HOME"/applications
+sed -i \
+  -e 's/^Name=.*/Name=Teams/' \
+  "$XDG_DATA_HOME"/applications/teams-for-linux.desktop
+
 # tiddl
 
 uv tool install --force git+https://github.com/GrzegorzKozub/tiddl

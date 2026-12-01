@@ -8,6 +8,11 @@ yay --aur --noconfirm --answerdiff=None -S \
 
 # links
 
+cp /usr/share/applications/teams-for-linux.desktop "$XDG_DATA_HOME"/applications
+sed -i \
+  -e 's/^Name=.*/Name=Teams/' \
+  "$XDG_DATA_HOME"/applications/teams-for-linux.desktop
+
 [[ "$XDG_CURRENT_DESKTOP" == 'GNOME' ]] && {
   FAVS=$(gsettings get org.gnome.shell favorite-apps)
   echo "$FAVS" | grep -q 'teams-for-linux.desktop' || {
