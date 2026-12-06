@@ -12,6 +12,18 @@ unset PULLED
 pushd ~/code/dot && git pull && ./repos.sh && popd
 sudo pacman -Sy
 
+# claude
+
+if [[ $HOST == 'worker' ]]; then
+
+  MANIFEST=com.anthropic.claude_code_browser_extension.json
+
+  mkdir -p "$XDG_CONFIG_HOME"/BraveSoftware/Brave-Origin/NativeMessagingHosts
+  ln -sf ~/code/dot/claude/claude/"$MANIFEST" \
+    "$XDG_CONFIG_HOME"/BraveSoftware/Brave-Origin/NativeMessagingHosts/"$MANIFEST"
+
+fi
+
 # nvidia
 
 # if [[ $HOST =~ ^(player|worker)$ ]]; then
@@ -33,10 +45,14 @@ sudo pacman -Sy
 
 # teams
 
-cp /usr/share/applications/teams-for-linux.desktop "$XDG_DATA_HOME"/applications
-sed -i \
-  -e 's/^Name=.*/Name=Teams/' \
-  "$XDG_DATA_HOME"/applications/teams-for-linux.desktop
+if [[ $HOST == 'worker' ]]; then
+
+  cp /usr/share/applications/teams-for-linux.desktop "$XDG_DATA_HOME"/applications
+  sed -i \
+    -e 's/^Name=.*/Name=Teams/' \
+    "$XDG_DATA_HOME"/applications/teams-for-linux.desktop
+
+fi
 
 # tiddl
 
