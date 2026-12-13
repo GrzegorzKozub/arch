@@ -89,7 +89,6 @@ Related repos
   - Don't show full screen reminder to press Esc on exit
   - Enable Memory Saver
   - Disable Brave VPN (on Windows)
-  - Load unpacked `yt-dlp` extension via Developer mode in `brave://extensions` (on Windows)
   - Import KeePassXC extension settings from `~/code/dot/keepassxc-browser.json`
   - Connect KeePassXC databases using `apsis|greg-linux|windows-drifter|player|worker` naming scheme for the identifiers
   - Sign in into your sites and setup passkeys
