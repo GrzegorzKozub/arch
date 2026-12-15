@@ -16,6 +16,10 @@ sudo pacman -Sy
 
 bat cache --build
 
+# capture
+
+# sudo pacman -S --noconfirm gpu-screen-recorder
+
 # tiddl
 
 uv tool install --force git+https://github.com/GrzegorzKozub/tiddl

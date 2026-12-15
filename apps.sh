@@ -75,6 +75,7 @@ sudo pacman -S --noconfirm \
   git-delta \
   go-yq \
   gopass pass \
+  gpu-screen-recorder \
   hl \
   htop \
   hyperfine \

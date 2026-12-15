@@ -98,6 +98,10 @@ EXTENSIONS=(
 cp -r "${BASH_SOURCE%/*}"/home/.local/share/gnome-shell/extensions/windows@grzegorzkozub.github.com "$DIR"
 pushd "$DIR"/windows@grzegorzkozub.github.com && glib-compile-schemas schemas && popd
 
+# cp -r "${BASH_SOURCE%/*}"/home/.local/share/gnome-shell/extensions/capture@grzegorzkozub.github.com "$DIR"
+# pushd "$DIR"/capture@grzegorzkozub.github.com && glib-compile-schemas schemas && popd
+# EXTENSIONS+=('capture@grzegorzkozub.github.com')
+
 # if [[ $HOST == 'worker' ]]; then
 #
 #   cp -r "${BASH_SOURCE%/*}"/home/.local/share/gnome-shell/extensions/unredirect@grzegorzkozub.github.com "$DIR"

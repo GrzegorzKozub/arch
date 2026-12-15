@@ -1,0 +1,8 @@
+{
+  "name": "capture",
+  "description": "capture",
+  "uuid": "capture@grzegorzkozub.github.com",
+  "settings-schema": "org.gnome.shell.extensions.capture",
+  "shell-version": ["50", "51"],
+  "session-modes": ["user", "unlock-dialog"]
+}
