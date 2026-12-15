@@ -12,6 +12,10 @@ unset PULLED
 pushd ~/code/dot && git pull && ./repos.sh && popd
 sudo pacman -Sy
 
+# bat
+
+bat cache --build
+
 # claude
 
 if [[ $HOST == 'worker' ]]; then
@@ -28,18 +32,8 @@ fi
 
 # if [[ $HOST =~ ^(player|worker)$ ]]; then
 #
-#   # TODO: reinstall nvidia-open nvidia-open-lts once extra ships 620.85.02
-#   # cachyos ships nvidia-utils 620.85.02 but extra nvidia-open(-lts) still pins nvidia-utils=620.73.04
-#   pacman -Q nvidia-open nvidia-open-lts &> /dev/null && sudo pacman --noconfirm -Rdd nvidia-open nvidia-open-lts
-#   sudo pacman --noconfirm -Su
-#
-# fi
-
-# undo once extra ships nvidia-open(-lts) 620.85.02
-
-# if [[ $HOST =~ ^(player|worker)$ ]]; then
-#
-#   sudo pacman --noconfirm --needed -S nvidia-open nvidia-open-lts
+#   pacman -Q nvidia-open nvidia-open-lts &> /dev/null ||
+#     sudo pacman --noconfirm --needed -S nvidia-open nvidia-open-lts
 #
 # fi
 
