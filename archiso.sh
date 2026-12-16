@@ -31,7 +31,7 @@ mkdir -p $USB
 
 # profile
 
-cp -r /usr/share/archiso/configs/releng $PROFILE
+cp -R /usr/share/archiso/configs/releng $PROFILE
 
 # packages
 
@@ -124,7 +124,7 @@ sudo mkarchiso -v -L ARCHISO -w $WORK -o $ISO $PROFILE
 # extract
 
 sudo mount --read-only "$(ls "$ISO"/*.iso)" /mnt
-cp -r /mnt/* $USB
+cp -R /mnt/* $USB
 sudo umount /mnt
 
 # archisosearchfilename
@@ -143,8 +143,8 @@ mv $USB/EFI/BOOT/PreLoader.efi $USB/EFI/BOOT/BOOTx64.EFI
 sudo [ -d $ESP ] && sudo rm -rf $ESP
 sudo mkdir $ESP
 
-sudo cp -r $USB/arch/boot/x86_64/* $ESP
-sudo cp -r $USB/arch/x86_64 $ESP
+sudo cp -R $USB/arch/boot/x86_64/* $ESP
+sudo cp -R $USB/arch/x86_64 $ESP
 
 if [[ $(sudo sbctl status --json | jq .installed) == 'true' ]]; then
 
@@ -161,7 +161,7 @@ fi
 if [ -d /run/media/"$USER"/ARCHISO ]; then
 
   rm -rf /run/media/"$USER"/ARCHISO/{arch,boot,EFI,loader,shellia32.efi,shellx64.efi}
-  cp -r $USB/* /run/media/"$USER"/ARCHISO
+  cp -R $USB/* /run/media/"$USER"/ARCHISO
 
 fi
 

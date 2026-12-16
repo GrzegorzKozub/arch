@@ -1,5 +1,6 @@
 // screenshot: gnome's screenshot ui, then tensaku when installed
-// record: gpu-screen-recorder via the portal dialog, gnome's recorder otherwise
+// record: gpu-screen-recorder on the monitor under the pointer, gnome's recorder
+// otherwise
 // record-region: gpu-screen-recorder on a picked area, gnome's recorder otherwise
 // the record keys stop a running recording, and so does a click on the
 // indicator
@@ -29,6 +30,7 @@ export default class Capture extends Extension {
   uiHandlers = [];
   recorder = null;
   indicator = null;
+  timer = 0;
 
   enable() {
     this.settings = this.getSettings();
@@ -120,7 +122,12 @@ export default class Capture extends Extension {
       showScreenRecordingUI();
       return;
     }
-    let capture = ['-w', 'portal', '-restore-portal-session', 'yes'];
+    // -w WxH+X+Y captures through kms and takes logical pixels, like the
+    // pointer and SelectArea; 0x0 means the whole monitor at that point.
+    // portal capture is out: gnome on nvidia hands it shared memory frames,
+    // which gpu-screen-recorder refuses
+    let [x, y] = global.get_pointer();
+    let [w, h] = [0, 0];
     if (region) {
       this.showIndicator('screenshot-ui-area-symbolic');
       let rect;
@@ -132,30 +139,47 @@ export default class Capture extends Extension {
       this.hideIndicator();
       if (!rect) return;
       // a click records the whole monitor under it
-      const { x, y } = rect;
-      const [w, h] =
-        rect.width > 1 && rect.height > 1 ? [rect.width, rect.height] : [0, 0];
-      capture = ['-w', 'region', '-region', `${w}x${h}+${x}+${y}`];
+      ({ x, y } = rect);
+      if (rect.width > 1 && rect.height > 1) [w, h] = [rect.width, rect.height];
     }
-    this.start(gsr, capture);
+    this.start(gsr, ['-w', `${w}x${h}+${x}+${y}`]);
   }
 
   start(gsr, capture) {
-    const dir = GLib.build_filenamev([GLib.get_home_dir(), 'Videos']);
+    // same place and name as gnome's own recorder, only the extension differs
+    const videos =
+      GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_VIDEOS) ??
+      GLib.get_home_dir();
+    const dir = GLib.build_filenamev([videos, 'Screencasts']);
     GLib.mkdir_with_parents(dir, 0o755);
     const name = GLib.DateTime.new_now_local().format(
-      'screenrecording-%F_%H-%M-%S.mp4',
+      'Screencast From %Y-%m-%d %H-%M-%S.mp4',
     );
     let proc;
     try {
       proc = Gio.Subprocess.new(
+        // tuned for sharing on github and teams: h264 plays everywhere, 1080p
+        // is the logical size of a 4k screen at 200%, constant quality keeps
+        // text sharp, no audio, and faststart lets playback begin before the
+        // download ends (it replaces hybrid_fragmented, so a hard crash
+        // leaves an unplayable file)
         [
           gsr,
           ...capture,
+          '-k',
+          'h264',
+          '-bm',
+          'qp',
+          '-q',
+          'very_high',
+          '-tune',
+          'quality',
+          '-s',
+          '1920x1080',
           '-f',
           '60',
-          '-a',
-          'default_output',
+          '-ffmpeg-opts',
+          'movflags=faststart',
           '-o',
           GLib.build_filenamev([dir, name]),
         ],
@@ -166,12 +190,31 @@ export default class Capture extends Extension {
       return;
     }
     this.recorder = proc;
-    this.showIndicator('media-record-symbolic', () => this.stop());
+    this.showIndicator('screencast-stop-symbolic', () => this.stop());
     // the indicator goes away whenever the recorder exits, crash included
     proc.wait_async(null, () => {
       if (this.recorder !== proc) return;
       this.recorder = null;
       this.hideIndicator();
+      this.removeNvidiaProfile();
+    });
+  }
+
+  // gpu-screen-recorder drops an nvidia driver profile into ~/.nv on every
+  // start, with no flag to skip it; only its own file goes, then empty dirs
+  removeNvidiaProfile() {
+    const nv = GLib.build_filenamev([GLib.get_home_dir(), '.nv']);
+    const rcd = GLib.build_filenamev([nv, 'nvidia-application-profiles-rc.d']);
+    [
+      GLib.build_filenamev([rcd, '10-gsr-cuda-no-stable-perf-limit']),
+      rcd,
+      nv,
+    ].forEach((path) => {
+      try {
+        Gio.File.new_for_path(path).delete(null);
+      } catch {
+        // missing, or a dir that still holds something else
+      }
     });
   }
 
@@ -179,23 +222,36 @@ export default class Capture extends Extension {
     this.recorder?.send_signal(SIGINT);
   }
 
-  // styled like gnome's own screen sharing indicator
+  // built like gnome's own screen recording indicator: elapsed time, then the
+  // icon, in a box the theme spaces out; a clickable one counts the time
   showIndicator(icon, onClick) {
     this.hideIndicator();
     this.indicator = new PanelMenu.Button(0.0, this.metadata.name, true);
-    this.indicator.add_style_class_name('screen-sharing-indicator');
-    this.indicator.add_child(
-      new St.Icon({ icon_name: icon, style_class: 'system-status-icon' }),
-    );
+    this.indicator.add_style_class_name('screen-recording-indicator');
+    const box = new St.BoxLayout();
+    this.indicator.add_child(box);
     if (onClick) {
+      const label = new St.Label({ y_align: Clutter.ActorAlign.CENTER });
+      box.add_child(label);
+      const started = GLib.get_monotonic_time();
+      const tick = () => {
+        const s = Math.floor((GLib.get_monotonic_time() - started) / 1e6);
+        label.text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        return GLib.SOURCE_CONTINUE;
+      };
+      tick();
+      this.timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, tick);
       const click = new Clutter.ClickGesture();
       click.connect('recognize', onClick);
       this.indicator.add_action(click);
     }
+    box.add_child(new St.Icon({ icon_name: icon }));
     Main.panel.addToStatusArea(this.uuid, this.indicator, 0, 'right');
   }
 
   hideIndicator() {
+    if (this.timer) GLib.source_remove(this.timer);
+    this.timer = 0;
     this.indicator?.destroy();
     this.indicator = null;
   }

@@ -31,7 +31,7 @@ mount | grep -q "$MY_EFI_PART on /mnt/boot" || mount "$MY_EFI_PART" /mnt/boot
 
 # boot manager deployment & config
 
-cp -r "${BASH_SOURCE%/*}"/../arch /mnt/root
+cp -R "${BASH_SOURCE%/*}"/../arch /mnt/root
 arch-chroot /mnt ~/arch/boot2.sh
 rm -rf /mnt/root/arch
 

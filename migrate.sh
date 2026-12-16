@@ -12,17 +12,9 @@ unset PULLED
 pushd ~/code/dot && git pull && ./repos.sh && popd
 sudo pacman -Sy
 
-# bat
-
-bat cache --build
-
 # capture
 
-# sudo pacman -S --noconfirm gpu-screen-recorder
-
-# tiddl
-
-uv tool install --force git+https://github.com/GrzegorzKozub/tiddl
+sudo pacman -S --noconfirm gpu-screen-recorder
 
 # cleanup
 

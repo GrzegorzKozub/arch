@@ -13,7 +13,7 @@ sudo mount "$PENDRIVE" /mnt
 mkdir ~/.ssh
 
 cp /mnt/.keys/openssh/.ssh/config ~/.ssh
-cp -r /mnt/.keys/openssh/.ssh/{github,github.pub} ~/.ssh
+cp -R /mnt/.keys/openssh/.ssh/{github,github.pub} ~/.ssh
 chmod 600 ~/.ssh/github*
 
 sudo umount -R /mnt

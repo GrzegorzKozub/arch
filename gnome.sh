@@ -90,21 +90,20 @@ DIR=$XDG_DATA_HOME/gnome-shell/extensions
 EXTENSIONS=(
   'appindicatorsupport@rgcjonas.gmail.com'
   'blur-my-shell@aunetx'
+  'capture@grzegorzkozub.github.com'
   'rounded-window-corners@fxgn'
   'windows@grzegorzkozub.github.com'
 )
   # 'user-theme@gnome-shell-extensions.gcampax.github.com'
 
-cp -r "${BASH_SOURCE%/*}"/home/.local/share/gnome-shell/extensions/windows@grzegorzkozub.github.com "$DIR"
-pushd "$DIR"/windows@grzegorzkozub.github.com && glib-compile-schemas schemas && popd
-
-# cp -r "${BASH_SOURCE%/*}"/home/.local/share/gnome-shell/extensions/capture@grzegorzkozub.github.com "$DIR"
-# pushd "$DIR"/capture@grzegorzkozub.github.com && glib-compile-schemas schemas && popd
-# EXTENSIONS+=('capture@grzegorzkozub.github.com')
+for NAME in capture windows; do
+  cp -R "${BASH_SOURCE%/*}"/home/.local/share/gnome-shell/extensions/"$NAME"@grzegorzkozub.github.com "$DIR"
+  pushd "$DIR"/"$NAME"@grzegorzkozub.github.com && glib-compile-schemas schemas && popd
+done
 
 # if [[ $HOST == 'worker' ]]; then
 #
-#   cp -r "${BASH_SOURCE%/*}"/home/.local/share/gnome-shell/extensions/unredirect@grzegorzkozub.github.com "$DIR"
+#   cp -R "${BASH_SOURCE%/*}"/home/.local/share/gnome-shell/extensions/unredirect@grzegorzkozub.github.com "$DIR"
 #   EXTENSIONS+=('unredirect@grzegorzkozub.github.com')
 #
 # fi
@@ -391,7 +390,11 @@ dconf write $DIR/always-on-top "['<Super>t']"
 
 # keyboard > keyboard shortcuts > screenshots
 
-gsettings set org.gnome.shell.keybindings show-screenshot-ui '[]'
+gsettings set org.gnome.shell.keybindings show-screenshot-ui '[]' # default "['Print']"
+# gsettings set org.gnome.shell.keybindings show-screen-recording-ui '[]' # default "['<Ctrl><Shift><Alt>R']"
+
+gsettings set org.gnome.shell.keybindings screenshot '[]' # default "['<Shift>Print']"
+gsettings set org.gnome.shell.keybindings screenshot-window '[]' # default "['<Alt>Print']"
 
 # keyboard > keyboard shortcuts > system
 
@@ -408,6 +411,8 @@ dconf write $DIR/move-to-center "['<Super><Control>c']"
 
 # keyboard > keyboard shortcuts > custom shortcuts
 
+dconf reset -f /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/
+
 CUSTOM_KEYBINDINGS=()
 
 add_shortcut() {
@@ -421,15 +426,15 @@ add_shortcut() {
   CUSTOM_KEYBINDINGS+=("'$dir'")
 }
 
-add_shortcut 0 'Print' 'screenshot' "/home/$USER/code/arch/screenshot"
-add_shortcut 1 '<Control><Super>a' 'audio output' "/home/$USER/code/arch/audio output"
-add_shortcut 2 '<Control><Super>m' 'audio input' "/home/$USER/code/arch/audio input"
+add_shortcut 0 '<Control><Super>a' 'audio output' "/home/$USER/code/arch/audio output"
+add_shortcut 1 '<Control><Super>m' 'audio input' "/home/$USER/code/arch/audio input"
+# add_shortcut 2 'Print' 'screenshot' "/home/$USER/code/arch/screenshot"
 
 gsettings set \
   org.gnome.settings-daemon.plugins.media-keys custom-keybindings \
   "[$(
-      IFS=', '
-                echo "${CUSTOM_KEYBINDINGS[*]}"
+    IFS=','
+    echo "${CUSTOM_KEYBINDINGS[*]}"
   )]"
 
 # accessibility > seeing

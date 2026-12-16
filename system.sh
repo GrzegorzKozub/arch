@@ -109,7 +109,7 @@ sed -i \
 
 # continue as root
 
-cp -r "${BASH_SOURCE%/*}"/../arch /mnt/root
+cp -R "${BASH_SOURCE%/*}"/../arch /mnt/root
 arch-chroot /mnt ~/arch/system2.sh
 rm -rf /mnt/root/arch
 
