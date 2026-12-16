@@ -1,7 +1,8 @@
-// screenshot: gnome's screenshot ui, then tensaku when installed
-// record: gpu-screen-recorder on the monitor under the pointer, gnome's recorder
-// otherwise
-// record-region: gpu-screen-recorder on a picked area, gnome's recorder otherwise
+// capture-screenshot: gnome's screenshot ui, then tensaku when installed
+// capture-record: gpu-screen-recorder on the monitor under the pointer,
+// gnome's recorder otherwise
+// capture-record-region: gpu-screen-recorder on a picked area, gnome's
+// recorder otherwise
 // the record keys stop a running recording, and so does a click on the
 // indicator
 
@@ -19,7 +20,7 @@ import {
   showScreenRecordingUI,
 } from 'resource:///org/gnome/shell/ui/screenshot.js';
 
-const KEYS = ['screenshot', 'record', 'record-region'];
+const KEYS = ['capture-screenshot', 'capture-record', 'capture-record-region'];
 const SCREENSHOT_ONLY = 2; // UIMode isn't exported
 const SIGINT = 2;
 const SILENT =
@@ -34,9 +35,9 @@ export default class Capture extends Extension {
 
   enable() {
     this.settings = this.getSettings();
-    this.bind('screenshot', () => this.screenshot());
-    this.bind('record', () => this.record(false));
-    this.bind('record-region', () => this.record(true));
+    this.bind('capture-screenshot', () => this.screenshot());
+    this.bind('capture-record', () => this.record(false));
+    this.bind('capture-record-region', () => this.record(true));
   }
 
   disable() {

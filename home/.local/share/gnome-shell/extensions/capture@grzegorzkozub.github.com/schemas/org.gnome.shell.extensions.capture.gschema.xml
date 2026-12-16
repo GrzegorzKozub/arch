@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <schemalist>
   <schema id="org.gnome.shell.extensions.capture" path="/org/gnome/shell/extensions/capture/">
-    <key name="screenshot" type="as">
+    <key name="capture-screenshot" type="as">
       <default><![CDATA[['Print']]]></default>
-      <summary>screenshot</summary>
+      <summary>capture-screenshot</summary>
     </key>
-    <key name="record" type="as">
+    <key name="capture-record" type="as">
       <default><![CDATA[['<Alt>Print']]]></default>
-      <summary>record</summary>
+      <summary>capture-record</summary>
     </key>
-    <key name="record-region" type="as">
+    <key name="capture-record-region" type="as">
       <default><![CDATA[['<Shift><Alt>Print']]]></default>
-      <summary>record-region</summary>
+      <summary>capture-record-region</summary>
     </key>
   </schema>
 </schemalist>
