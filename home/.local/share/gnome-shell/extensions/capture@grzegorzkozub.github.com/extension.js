@@ -1,17 +1,3 @@
-// take-annotated-screenshot: gnome's screenshot ui, then tensaku when
-// installed
-// take-annotated-window-screenshot: the focused window without its frame,
-// then tensaku when installed, the clipboard otherwise
-// take-screenshot, take-window-screenshot: the same without tensaku, just the
-// file and the clipboard
-// record-region: gpu-screen-recorder on a picked area, gnome's recorder
-// otherwise
-// record-screen: gpu-screen-recorder on the monitor under the pointer,
-// gnome's recorder otherwise
-// the -with-audio variants add the selected input, gpu-screen-recorder only
-// the record keys stop a running recording, and so does a click on the red
-// indicator; clips under 3 seconds are discarded
-
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -26,16 +12,6 @@ import {
   showScreenRecordingUI,
 } from 'resource:///org/gnome/shell/ui/screenshot.js';
 
-const KEYS = [
-  'take-annotated-screenshot',
-  'take-annotated-window-screenshot',
-  'take-screenshot',
-  'take-window-screenshot',
-  'record-region',
-  'record-region-with-audio',
-  'record-screen',
-  'record-screen-with-audio',
-];
 const SCREENSHOT_ONLY = 2; // UIMode isn't exported
 const SIGINT = 2;
 // shorter clips are discarded: mostly a start and stop in quick succession,
@@ -44,12 +20,17 @@ const SIGINT = 2;
 const MIN_CLIP = 3e6;
 const RED = 'screen-recording-indicator';
 const ORANGE = 'screen-sharing-indicator';
+// its info goes to stderr too, so stderr is read for the errors
+const RECORDER_FLAGS =
+  Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_PIPE;
 const SILENT =
   Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE;
 
 export default class Capture extends Extension {
   settings = null;
+  keys = [];
   uiHandlers = [];
+  selecting = false;
   recorder = null;
   output = null;
   startedAt = 0;
@@ -59,23 +40,31 @@ export default class Capture extends Extension {
 
   enable() {
     this.settings = this.getSettings();
-    this.bind('take-annotated-screenshot', () => this.screenshot());
-    this.bind('take-annotated-window-screenshot', () =>
-      this.screenshotWindow(),
-    );
-    this.bind('take-screenshot', () => this.screenshot(false));
-    this.bind('take-window-screenshot', () => this.screenshotWindow(false));
-    this.bind('record-region', () => this.record(true, false));
-    this.bind('record-region-with-audio', () => this.record(true, true));
-    this.bind('record-screen', () => this.record(false, false));
-    this.bind('record-screen-with-audio', () => this.record(false, true));
+    const bindings = {
+      'take-annotated-screenshot': () => this.screenshot(true),
+      'take-annotated-window-screenshot': () => this.screenshotWindow(true),
+      'take-screenshot': () => this.screenshot(false),
+      'take-window-screenshot': () => this.screenshotWindow(false),
+      'record-region': () => this.record(true, false),
+      'record-region-with-audio': () => this.record(true, true),
+      'record-screen': () => this.record(false, false),
+      'record-screen-with-audio': () => this.record(false, true),
+    };
+    for (const [key, handler] of Object.entries(bindings)) {
+      this.bind(key, handler);
+    }
+    this.keys = Object.keys(bindings);
   }
 
   disable() {
-    KEYS.forEach((key) => Main.wm.removeKeybinding(key));
+    this.keys.forEach((key) => Main.wm.removeKeybinding(key));
+    this.keys = [];
     this.disconnectUi();
-    this.recorder?.send_signal(SIGINT);
-    this.recorder = null;
+    if (this.recorder) {
+      this.recorder.send_signal(SIGINT);
+      this.recorder = null;
+      this.removeNvidiaProfile();
+    }
     this.hideIndicators();
     this.settings = null;
   }
@@ -90,9 +79,7 @@ export default class Capture extends Extension {
     );
   }
 
-  // screenshot
-
-  screenshot(annotate = true) {
+  screenshot(annotate) {
     const ui = Main.screenshotUI;
     const tensaku = annotate && GLib.find_program_in_path('tensaku');
     this.disconnectUi();
@@ -112,37 +99,31 @@ export default class Capture extends Extension {
     });
   }
 
-  // straight from the shell, so no portal dialog or permission prompt; named
-  // and placed like gnome's own shots
-  async screenshotWindow(annotate = true) {
-    const dir = GLib.build_filenamev([
-      GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ??
-        GLib.get_home_dir(),
+  disconnectUi() {
+    this.uiHandlers.forEach((id) => Main.screenshotUI.disconnect(id));
+    this.uiHandlers = [];
+  }
+
+  // straight from the shell, so no portal dialog or permission prompt
+  async screenshotWindow(annotate) {
+    if (!global.display.focus_window) return;
+    const file = this.newFile(
+      GLib.UserDirectory.DIRECTORY_PICTURES,
       'Screenshots',
-    ]);
-    GLib.mkdir_with_parents(dir, 0o755);
-    const name = GLib.DateTime.new_now_local().format(
-      'Screenshot From %Y-%m-%d %H-%M-%S',
+      'Screenshot From',
+      'png',
     );
-    let file, stream;
-    for (let i = 0; !stream; i++) {
-      file = Gio.File.new_for_path(
-        GLib.build_filenamev([dir, `${name}${i ? `-${i}` : ''}.png`]),
-      );
-      try {
-        stream = file.create(Gio.FileCreateFlags.NONE, null);
-      } catch (e) {
-        if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.EXISTS)) {
-          logError(e);
-          return;
-        }
-      }
+    let stream;
+    try {
+      stream = file.create(Gio.FileCreateFlags.NONE, null);
+    } catch (e) {
+      logError(e);
+      return;
     }
     try {
       await new Shell.Screenshot().screenshot_window(false, false, stream);
       stream.close(null);
     } catch (e) {
-      // no focused window, the desktop for one
       logError(e);
       try {
         stream.close(null);
@@ -165,9 +146,22 @@ export default class Capture extends Extension {
     );
   }
 
-  disconnectUi() {
-    this.uiHandlers.forEach((id) => Main.screenshotUI.disconnect(id));
-    this.uiHandlers = [];
+  // named and placed like gnome's own, with -1, -2, ... when the name is taken
+  newFile(directory, folder, prefix, extension) {
+    const dir = GLib.build_filenamev([
+      GLib.get_user_special_dir(directory) ?? GLib.get_home_dir(),
+      folder,
+    ]);
+    GLib.mkdir_with_parents(dir, 0o755);
+    const name = GLib.DateTime.new_now_local().format(
+      `${prefix} %Y-%m-%d %H-%M-%S`,
+    );
+    for (let i = 0; ; i++) {
+      const file = Gio.File.new_for_path(
+        GLib.build_filenamev([dir, `${name}${i ? `-${i}` : ''}.${extension}`]),
+      );
+      if (!file.query_exists(null)) return file;
+    }
   }
 
   annotate(tensaku, file) {
@@ -189,8 +183,6 @@ export default class Capture extends Extension {
       }
     });
   }
-
-  // record
 
   async record(region, audio) {
     if (this.recorder) {
@@ -214,6 +206,8 @@ export default class Capture extends Extension {
     let [x, y] = global.get_pointer();
     let [w, h] = [0, 0];
     if (region) {
+      if (this.selecting) return;
+      this.selecting = true;
       this.addIndicator('area', ORANGE, 'screenshot-ui-area-symbolic');
       let rect;
       try {
@@ -221,8 +215,10 @@ export default class Capture extends Extension {
       } catch {
         rect = null;
       }
+      this.selecting = false;
       this.hideIndicators();
-      if (!rect) return;
+      // disabled while picking
+      if (!rect || !this.settings) return;
       // a click records the whole monitor under it
       ({ x, y } = rect);
       if (rect.width > 1 && rect.height > 1) [w, h] = [rect.width, rect.height];
@@ -231,53 +227,52 @@ export default class Capture extends Extension {
   }
 
   start(gsr, capture, audio) {
-    // same place and name as gnome's own recorder, only the extension differs
-    const videos =
-      GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_VIDEOS) ??
-      GLib.get_home_dir();
-    const dir = GLib.build_filenamev([videos, 'Screencasts']);
-    GLib.mkdir_with_parents(dir, 0o755);
-    const name = GLib.DateTime.new_now_local().format(
-      'Screencast From %Y-%m-%d %H-%M-%S.mp4',
+    const output = this.newFile(
+      GLib.UserDirectory.DIRECTORY_VIDEOS,
+      'Screencasts',
+      'Screencast From',
+      'mp4',
     );
-    const output = Gio.File.new_for_path(GLib.build_filenamev([dir, name]));
     let proc;
     try {
       proc = Gio.Subprocess.new(
-        // tuned for sharing on github and teams: h264 plays everywhere, 1080p
-        // is the logical size of a 4k screen at 200%, constant quality keeps
-        // text sharp, and faststart lets playback begin before the download
-        // ends (it replaces hybrid_fragmented, so a hard crash leaves an
-        // unplayable file); audio is whichever input gnome has selected, in
-        // the default opus
         [
           gsr,
           ...capture,
+          // the input selected in gnome, in the default opus
           ...(audio ? ['-a', 'default_input'] : []),
+          // plays everywhere
           '-k',
           'h264',
+          // constant quality, keeps text sharp
           '-bm',
           'qp',
           '-q',
           'very_high',
+          // slower nvenc preset, better quality for the same size
           '-tune',
           'quality',
+          // at most the logical size of a 4k screen at 200%
           '-s',
           '1920x1080',
           '-f',
           '60',
+          // index first, so playback starts before the download ends; this
+          // replaces hybrid_fragmented, so a hard crash leaves an unplayable
+          // file
           '-ffmpeg-opts',
           'movflags=faststart',
           '-o',
           output.get_path(),
         ],
-        SILENT,
+        RECORDER_FLAGS,
       );
     } catch (e) {
       logError(e);
       return;
     }
     this.recorder = proc;
+    this.logErrors(proc);
     this.output = output;
     this.startedAt = 0;
     this.addIndicator('record', RED, 'screencast-stop-symbolic', () =>
@@ -286,7 +281,6 @@ export default class Capture extends Extension {
     this.watch = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () =>
       this.tick(),
     );
-    // the indicator goes away whenever the recorder exits, crash included
     proc.wait_async(null, () => {
       if (this.recorder !== proc) return;
       this.recorder = null;
@@ -305,6 +299,79 @@ export default class Capture extends Extension {
     });
   }
 
+  // error lines and the indented details after them, like the monitor list
+  logErrors(proc) {
+    const lines = new Gio.DataInputStream({
+      base_stream: proc.get_stderr_pipe(),
+    });
+    let inError = false;
+    const next = () =>
+      lines.read_line_async(GLib.PRIORITY_DEFAULT, null, (_, result) => {
+        let line;
+        try {
+          [line] = lines.read_line_finish_utf8(result);
+        } catch (e) {
+          logError(e);
+          return;
+        }
+        if (line === null) return;
+        inError = /\berror\b/i.test(line) || (inError && /^\s/.test(line));
+        if (inError) console.error(`gpu-screen-recorder: ${line}`);
+        next();
+      });
+    next();
+  }
+
+  // styled like gnome's own panel indicators; gnome adds its own microphone
+  // one when recording audio
+  addIndicator(role, style, icon, onClick) {
+    const button = new PanelMenu.Button(0.0, this.metadata.name, true);
+    button.add_style_class_name(style);
+    const box = new St.BoxLayout();
+    button.add_child(box);
+    if (onClick) {
+      this.label = new St.Label({
+        text: '0:00',
+        y_align: Clutter.ActorAlign.CENTER,
+      });
+      box.add_child(this.label);
+      const click = new Clutter.ClickGesture();
+      click.connect('recognize', onClick);
+      button.add_action(click);
+    } else {
+      button.reactive = false;
+      button.can_focus = false;
+      button.track_hover = false;
+    }
+    box.add_child(new St.Icon({ icon_name: icon }));
+    Main.panel.addToStatusArea(`${this.uuid}-${role}`, button, 0, 'right');
+    this.indicators.push(button);
+  }
+
+  // the recorder takes a moment to start and creates the file once it has,
+  // so that starts the clock
+  tick() {
+    const now = GLib.get_monotonic_time();
+    if (!this.startedAt && this.output.query_exists(null)) this.startedAt = now;
+    const elapsed = this.startedAt ? now - this.startedAt : 0;
+    const s = Math.floor(elapsed / 1e6);
+    const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    if (this.label.text !== text) this.label.text = text;
+    return GLib.SOURCE_CONTINUE;
+  }
+
+  stop() {
+    this.recorder?.send_signal(SIGINT);
+  }
+
+  hideIndicators() {
+    if (this.watch) GLib.source_remove(this.watch);
+    this.watch = 0;
+    this.label = null;
+    this.indicators.forEach((button) => button.destroy());
+    this.indicators = [];
+  }
+
   // gpu-screen-recorder drops an nvidia driver profile into ~/.nv on every
   // start, with no flag to skip it; only its own file goes, then empty dirs
   removeNvidiaProfile() {
@@ -321,57 +388,5 @@ export default class Capture extends Extension {
         // missing, or a dir that still holds something else
       }
     });
-  }
-
-  // the recorder takes a moment to start and creates the file once it has,
-  // so that starts the clock
-  tick() {
-    const now = GLib.get_monotonic_time();
-    if (!this.startedAt && this.output.query_exists(null)) this.startedAt = now;
-    const elapsed = this.startedAt ? now - this.startedAt : 0;
-    const s = Math.floor(elapsed / 1e6);
-    this.label.text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-    return GLib.SOURCE_CONTINUE;
-  }
-
-  stop() {
-    this.recorder?.send_signal(SIGINT);
-  }
-
-  // built like gnome's own panel indicators: the red recording one shows the
-  // elapsed time, which tick() keeps up, and stops the recording on a click;
-  // the orange one, for the area pick, only shows (gnome adds its own
-  // microphone one with audio)
-  addIndicator(role, style, icon, onClick) {
-    const button = new PanelMenu.Button(0.0, this.metadata.name, true);
-    button.add_style_class_name(style);
-    const box = new St.BoxLayout();
-    button.add_child(box);
-    if (onClick) {
-      this.label = new St.Label({
-        text: '0:00',
-        y_align: Clutter.ActorAlign.CENTER,
-      });
-      box.add_child(this.label);
-      const click = new Clutter.ClickGesture();
-      click.connect('recognize', onClick);
-      button.add_action(click);
-    } else {
-      // no hover highlight or focus, as there is nothing to click
-      button.reactive = false;
-      button.can_focus = false;
-      button.track_hover = false;
-    }
-    box.add_child(new St.Icon({ icon_name: icon }));
-    Main.panel.addToStatusArea(`${this.uuid}-${role}`, button, 0, 'right');
-    this.indicators.push(button);
-  }
-
-  hideIndicators() {
-    if (this.watch) GLib.source_remove(this.watch);
-    this.watch = 0;
-    this.label = null;
-    this.indicators.forEach((button) => button.destroy());
-    this.indicators = [];
   }
 }
