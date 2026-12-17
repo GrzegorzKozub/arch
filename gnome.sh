@@ -391,7 +391,7 @@ dconf write $DIR/always-on-top "['<Super>t']"
 # keyboard > keyboard shortcuts > screenshots
 
 gsettings set org.gnome.shell.keybindings show-screenshot-ui '[]' # default "['Print']"
-# gsettings set org.gnome.shell.keybindings show-screen-recording-ui '[]' # default "['<Ctrl><Shift><Alt>R']"
+gsettings set org.gnome.shell.keybindings show-screen-recording-ui '[]' # default "['<Ctrl><Shift><Alt>R']"
 
 gsettings set org.gnome.shell.keybindings screenshot '[]' # default "['<Shift>Print']"
 gsettings set org.gnome.shell.keybindings screenshot-window '[]' # default "['<Alt>Print']"

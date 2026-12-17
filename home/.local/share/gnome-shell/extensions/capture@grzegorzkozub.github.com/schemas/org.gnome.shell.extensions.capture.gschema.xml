@@ -1,17 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <schemalist>
   <schema id="org.gnome.shell.extensions.capture" path="/org/gnome/shell/extensions/capture/">
-    <key name="capture-screenshot" type="as">
+    <key name="take-annotated-screenshot" type="as">
       <default><![CDATA[['Print']]]></default>
-      <summary>capture-screenshot</summary>
+      <summary>take-annotated-screenshot</summary>
     </key>
-    <key name="capture-record" type="as">
+    <key name="take-annotated-window-screenshot" type="as">
       <default><![CDATA[['<Alt>Print']]]></default>
-      <summary>capture-record</summary>
+      <summary>take-annotated-window-screenshot</summary>
     </key>
-    <key name="capture-record-region" type="as">
-      <default><![CDATA[['<Shift><Alt>Print']]]></default>
-      <summary>capture-record-region</summary>
+    <key name="take-screenshot" type="as">
+      <default><![CDATA[['<Ctrl>Print']]]></default>
+      <summary>take-screenshot</summary>
+    </key>
+    <key name="take-window-screenshot" type="as">
+      <default><![CDATA[['<Ctrl><Alt>Print']]]></default>
+      <summary>take-window-screenshot</summary>
+    </key>
+    <key name="record-region" type="as">
+      <default><![CDATA[['<Ctrl><Super>r']]]></default>
+      <summary>record-region</summary>
+    </key>
+    <key name="record-region-with-audio" type="as">
+      <default><![CDATA[['<Ctrl><Super><Shift>r']]]></default>
+      <summary>record-region-with-audio</summary>
+    </key>
+    <key name="record-screen" type="as">
+      <default><![CDATA[['<Ctrl><Super><Alt>r']]]></default>
+      <summary>record-screen</summary>
+    </key>
+    <key name="record-screen-with-audio" type="as">
+      <default><![CDATA[['<Ctrl><Super><Alt><Shift>r']]]></default>
+      <summary>record-screen-with-audio</summary>
     </key>
   </schema>
 </schemalist>
