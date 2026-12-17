@@ -26,6 +26,8 @@ for APP in \
   qvidcap \
   stoken-gui \
   stoken-gui-small \
+  vkcube \
+  vkcubepp \
   xcolor \
   yazi; do
   if [[ ! -f /usr/share/applications/$APP.desktop ]]; then
