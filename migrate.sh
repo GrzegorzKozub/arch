@@ -20,10 +20,6 @@ sudo pacman -S --noconfirm bottom
 
 sudo pacman -S --noconfirm gpu-screen-recorder
 
-# tesseract
-
-sudo pacman -S --noconfirm tesseract tesseract-data-eng tesseract-data-pol
-
 # cleanup
 
 "${BASH_SOURCE%/*}"/packages.sh

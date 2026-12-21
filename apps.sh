@@ -93,7 +93,6 @@ sudo pacman -S --noconfirm \
   rsync \
   silicon \
   stress \
-  tesseract tesseract-data-eng tesseract-data-pol \
   time \
   trash-cli \
   wget \
