@@ -12,6 +12,10 @@ unset PULLED
 pushd ~/code/dot && git pull && ./repos.sh && popd
 sudo pacman -Sy
 
+# bottom
+
+sudo pacman -S --noconfirm bottom
+
 # capture
 
 sudo pacman -S --noconfirm gpu-screen-recorder
