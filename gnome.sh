@@ -430,6 +430,9 @@ add_shortcut 0 '<Control><Super>a' 'audio output' "/home/$USER/code/arch/audio o
 add_shortcut 1 '<Control><Super>m' 'audio input' "/home/$USER/code/arch/audio input"
 # add_shortcut 2 'Print' 'screenshot' "/home/$USER/code/arch/screenshot"
 
+[[ $(sudo pacman -Qq voxtype-bin 2> /dev/null) ]] &&
+  add_shortcut 3 '<Control><Super>v' 'voxtype' 'voxtype record toggle'
+
 gsettings set \
   org.gnome.settings-daemon.plugins.media-keys custom-keybindings \
   "[$(
