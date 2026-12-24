@@ -13,6 +13,7 @@ Related repos
 
 - [ ] Migrate to `btrfs` following Arch & CachyOS guides
 - [ ] Switch the IO scheduler from `kyber` to [ADIOS](https://wiki.cachyos.org/configuration/general_system_tweaks/#how-to-enable-adios) when it's stable
+- [ ] Adopt [rigtop](https://github.com/akivajp/rigtop) when it matures
 
 ## Archiso
 
