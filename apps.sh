@@ -59,7 +59,6 @@ sudo pacman -S --noconfirm \
 sudo pacman -S --noconfirm \
   7zip \
   bat \
-  bottom \
   btop \
   bubblewrap socat \
   cava \
