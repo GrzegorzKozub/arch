@@ -412,33 +412,14 @@ dconf write $DIR/move-to-center "['<Super><Control>c']"
 # keyboard > keyboard shortcuts > custom shortcuts
 
 dconf reset -f /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/
+gsettings reset org.gnome.settings-daemon.plugins.media-keys custom-keybindings
 
-CUSTOM_KEYBINDINGS=()
-
-add_shortcut() {
-  local schema="org.gnome.settings-daemon.plugins.media-keys.custom-keybinding"
-  local dir="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom$1/"
-
-  gsettings set "$schema:$dir" 'binding' "$2"
-  gsettings set "$schema:$dir" 'name' "$3"
-  gsettings set "$schema:$dir" 'command' "$4"
-
-  CUSTOM_KEYBINDINGS+=("'$dir'")
-}
-
-add_shortcut 0 '<Control><Super>a' 'audio output' "/home/$USER/code/arch/audio output"
-add_shortcut 1 '<Control><Super>m' 'audio input' "/home/$USER/code/arch/audio input"
-# add_shortcut 2 'Print' 'screenshot' "/home/$USER/code/arch/screenshot"
+"${BASH_SOURCE%/*}"/key.sh '<Control><Super>a' 'audio output' "/home/$USER/code/arch/audio output"
+"${BASH_SOURCE%/*}"/key.sh '<Control><Super>m' 'audio input' "/home/$USER/code/arch/audio input"
+# "${BASH_SOURCE%/*}"/key.sh 'Print' 'screenshot' "/home/$USER/code/arch/screenshot"
 
 [[ $(sudo pacman -Qq voxtype-bin 2> /dev/null) ]] &&
-  add_shortcut 3 '<Control><Super>v' 'voxtype' 'voxtype record toggle'
-
-gsettings set \
-  org.gnome.settings-daemon.plugins.media-keys custom-keybindings \
-  "[$(
-    IFS=','
-    echo "${CUSTOM_KEYBINDINGS[*]}"
-  )]"
+  "${BASH_SOURCE%/*}"/key.sh '<Control><Super>v' 'voxtype' 'voxtype record toggle'
 
 # accessibility > seeing
 

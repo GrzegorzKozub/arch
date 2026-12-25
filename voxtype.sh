@@ -33,4 +33,5 @@ voxtype setup systemd
 
 # keyboard shortcut
 
-[[ $XDG_CURRENT_DESKTOP == 'GNOME' ]] && "${BASH_SOURCE%/*}"/gnome.sh
+[[ $XDG_CURRENT_DESKTOP == 'GNOME' ]] &&
+  "${BASH_SOURCE%/*}"/key.sh '<Control><Super>v' 'voxtype' 'voxtype record toggle'
