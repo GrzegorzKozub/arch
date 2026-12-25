@@ -18,7 +18,7 @@ yay --aur --noconfirm --answerdiff=None -S \
 
 sudo voxtype setup gpu --enable
 
-voxtype setup --download --model medium.en
+voxtype setup --download # --model medium.en
 voxtype setup lard
 voxtype setup systemd
 
