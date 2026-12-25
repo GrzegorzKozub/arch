@@ -6,6 +6,15 @@ set -eo pipefail -ux
 yay --aur --noconfirm --answerdiff=None -S \
   voxtype-bin
 
+# links
+
+for APP in \
+  voxtype-configure \
+  voxtype-meetings; do
+  cp /usr/share/applications/$APP.desktop "$XDG_DATA_HOME"/applications
+  sed -i '2iNoDisplay=true' "$XDG_DATA_HOME"/applications/$APP.desktop
+done
+
 # cleanup
 
 "${BASH_SOURCE%/*}"/packages.sh
@@ -14,7 +23,7 @@ yay --aur --noconfirm --answerdiff=None -S \
 
 ~/code/dot/voxtype.sh
 
-# config
+# config (after dotfiles)
 
 sudo voxtype setup gpu --enable
 
@@ -22,6 +31,6 @@ voxtype setup --download # --model medium.en
 voxtype setup lard
 voxtype setup systemd
 
-# shortcut
+# keyboard shortcut
 
 [[ $XDG_CURRENT_DESKTOP == 'GNOME' ]] && "${BASH_SOURCE%/*}"/gnome.sh
