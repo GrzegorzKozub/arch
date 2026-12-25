@@ -16,6 +16,10 @@ sudo pacman -Sy
 
 sudo pacman -S --noconfirm gpu-screen-recorder
 
+# nvim
+
+pushd ~/code/dot && reset.sh nvim && popd
+
 # cleanup
 
 "${BASH_SOURCE%/*}"/packages.sh
