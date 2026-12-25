@@ -18,10 +18,9 @@ yay --aur --noconfirm --answerdiff=None -S \
 
 sudo voxtype setup gpu --enable
 
-voxtype setup --download
+voxtype setup --download --model medium.en
+voxtype setup lard
 voxtype setup systemd
-
-voxtype history enable
 
 # shortcut
 
