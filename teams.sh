@@ -13,6 +13,8 @@ sed -i \
   -e 's/^Name=.*/Name=Teams/' \
   "$XDG_DATA_HOME"/applications/teams-for-linux.desktop
 
+# gnome dash
+
 [[ "$XDG_CURRENT_DESKTOP" == 'GNOME' ]] && {
   FAVS=$(gsettings get org.gnome.shell favorite-apps)
   echo "$FAVS" | grep -q 'teams-for-linux.desktop' || {

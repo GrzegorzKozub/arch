@@ -6,14 +6,25 @@ set -eo pipefail -ux
 yay --aur --noconfirm --answerdiff=None -S \
   voxtype-bin
 
+# config
+
+sudo voxtype setup gpu --enable
+
+voxtype setup --download # --model medium.en
+voxtype setup lard
+
 # links
 
-for APP in \
-  voxtype-configure \
-  voxtype-meetings; do
-  cp /usr/share/applications/$APP.desktop "$XDG_DATA_HOME"/applications
-  sed -i '2iNoDisplay=true' "$XDG_DATA_HOME"/applications/$APP.desktop
-done
+cp /usr/share/applications/voxtype-configure.desktop "$XDG_DATA_HOME"/applications
+sed -i 's/^NoDisplay=false/NoDisplay=true/' "$XDG_DATA_HOME"/applications/voxtype-configure.desktop
+
+cp /usr/share/applications/voxtype-meetings.desktop "$XDG_DATA_HOME"/applications
+sed -i '2iNoDisplay=true' "$XDG_DATA_HOME"/applications/voxtype-meetings.desktop
+
+# gnome keyboard shortcut
+
+[[ $XDG_CURRENT_DESKTOP == 'GNOME' ]] &&
+  "${BASH_SOURCE%/*}"/key.sh '<Control><Super>v' 'voxtype' 'voxtype record toggle'
 
 # cleanup
 
@@ -22,16 +33,3 @@ done
 # dotfiles
 
 ~/code/dot/voxtype.sh
-
-# config (after dotfiles)
-
-sudo voxtype setup gpu --enable
-
-voxtype setup --download # --model medium.en
-voxtype setup lard
-voxtype setup systemd
-
-# keyboard shortcut
-
-[[ $XDG_CURRENT_DESKTOP == 'GNOME' ]] &&
-  "${BASH_SOURCE%/*}"/key.sh '<Control><Super>v' 'voxtype' 'voxtype record toggle'
