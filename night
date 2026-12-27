@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -eo pipefail -u
+
+[[ ${XDG_CURRENT_DESKTOP:-} == 'GNOME' ]] || exit 1
+
+KEY=(org.gnome.settings-daemon.plugins.color night-light-enabled)
+
+case ${1:-} in
+  on) ON=true ;;
+  off) ON=false ;;
+  '') [[ $(gsettings get "${KEY[@]}") == 'true' ]] && ON=false || ON=true ;;
+  *) exit 1 ;;
+esac
+
+gsettings set "${KEY[@]}" "$ON"

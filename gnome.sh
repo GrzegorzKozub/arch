@@ -416,6 +416,7 @@ gsettings reset org.gnome.settings-daemon.plugins.media-keys custom-keybindings
 
 "${BASH_SOURCE%/*}"/key.sh '<Control><Super>a' 'audio output' "/home/$USER/code/arch/audio output"
 "${BASH_SOURCE%/*}"/key.sh '<Control><Super>m' 'audio input' "/home/$USER/code/arch/audio input"
+"${BASH_SOURCE%/*}"/key.sh '<Control><Super>n' 'night light' "/home/$USER/code/arch/night"
 # "${BASH_SOURCE%/*}"/key.sh 'Print' 'screenshot' "/home/$USER/code/arch/screenshot"
 
 [[ $(sudo pacman -Qq voxtype-bin 2> /dev/null) ]] &&

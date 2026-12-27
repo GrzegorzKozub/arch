@@ -9,6 +9,9 @@ insert_final_newline = true
 quote_type = single
 trim_trailing_whitespace = true
 
+# https://github.com/mvdan/sh
+switch_case_indent = true
+
 [*.sh]
 # https://github.com/mvdan/sh
 keep_padding = true
