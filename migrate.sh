@@ -18,7 +18,7 @@ sudo pacman -S --noconfirm gpu-screen-recorder
 
 # nvim
 
-pushd ~/code/dot && reset.sh nvim && popd
+pushd ~/code/dot && ./reset.sh nvim && popd
 
 # cleanup
 
