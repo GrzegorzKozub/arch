@@ -12,14 +12,6 @@ unset PULLED
 pushd ~/code/dot && git pull && ./repos.sh && popd
 sudo pacman -Sy
 
-# capture
-
-sudo pacman -S --noconfirm gpu-screen-recorder
-
-# nvim
-
-pushd ~/code/dot && ./reset.sh nvim && popd
-
 # cleanup
 
 "${BASH_SOURCE%/*}"/packages.sh
